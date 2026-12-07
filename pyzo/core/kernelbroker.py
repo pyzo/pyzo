@@ -187,10 +187,14 @@ def getEnvFromKernelInfo(info):
 
     # PyInstaller prepends the root app dir to LD_LIBRARY_PATH (see #665)
     if getattr(sys, "frozen", False) and "LD_LIBRARY_PATH" in env:
-        to_remove = os.path.normpath(os.path.dirname(sys.executable))
+        frozen_lib_path = os.path.normpath(os.path.dirname(sys.executable))
+        if not sys.platform.startswith("darwin"):
+            # PyInstaller >= v6.0 puts everything except the executable into a
+            # subfolder "_internal", but macOS bundles are not affected.
+            # see https://pyinstaller.org/en/stable/CHANGES.html#incompatible-changes
+            frozen_lib_path = os.path.join(frozen_lib_path, "_internal")
         paths = env["LD_LIBRARY_PATH"].split(os.pathsep)
-        paths = [os.path.normpath(p) for p in paths]
-        paths = [p for p in paths if p != to_remove]
+        paths = [p for p in paths if os.path.normpath(p) != frozen_lib_path]
         env["LD_LIBRARY_PATH"] = os.pathsep.join(paths)
 
     # Remove Qt plugin directories, because it breaks Qt integration for the kernel
