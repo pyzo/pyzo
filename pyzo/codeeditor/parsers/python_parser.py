@@ -637,12 +637,10 @@ class PythonParser(Parser):
 
         tokensForLine = []
 
-        # The block states that can be carried over from the previous line
-        # (0: normal code; 1, 2: multiline strings; 3, 4: after def/class;
-        # 5, 6: backslash line-continued strings; 7-10: f-string literal
-        # parts; 101-499: f-string replacement fields; >=1000: strings
-        # nested inside a field) are documented under "Block states" at the
-        # top of this module; the branches below handle each of them.
+        # The block states that can be carried over from the previous
+        # line are documented under "Notes on the BlockState value" at
+        # the top of this module. The branches below handle each of
+        # them.
 
         # Handle line continuation after def or class
         # identifierState is 3 or 4 if the previous identifier was 3 or 4
@@ -830,8 +828,8 @@ class PythonParser(Parser):
         # Set state
         self._identifierState(None)
 
-        # Find the matching end in the rest of the line
-        # Do not use the start parameter of search, since ^ does not work then
+        # Find the matching end in the rest of the line Do not use the
+        # start parameter of search, since ^ does not work then
         style = token._style
         endMatch = endProgs[style].search(line[token.end :])
 
