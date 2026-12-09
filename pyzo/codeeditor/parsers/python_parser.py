@@ -465,7 +465,6 @@ class FStringCloseParenToken(CloseParenToken):
     """Closing curly brace of a replacement field in an f-string."""
 
 
-
 # Notes on the BlockState value:
 # The syntax highlighter carries only one interger over to the next
 # line, so all context must be packed into it.
@@ -1042,7 +1041,9 @@ class PythonParser(Parser):
                     else:
                         # A single-quoted f-string does not end here
                         if i > literalStart:
-                            tokens.append(UnterminatedFStringToken(line, literalStart, i))
+                            tokens.append(
+                                UnterminatedFStringToken(line, literalStart, i)
+                            )
                     return tokens
 
             # Mode is "field" here: tokenize the expression inside the
@@ -1075,9 +1076,8 @@ class PythonParser(Parser):
                                     )
                                 )
                             )
-                        elif (
-                            t.state in (0, 3, 4)
-                            and stringLineContinuation.search(line)
+                        elif t.state in (0, 3, 4) and stringLineContinuation.search(
+                            line
                         ):
                             # A backslash line continuation inside the
                             # expression: the field continues on the next
@@ -1227,7 +1227,7 @@ class PythonParser(Parser):
                     line, match.start(), match.end(), match.group(3)
                 )
             token = StringToken(line, match.start(), match.end())
-            token._style = match.group(3) # The style is in match group 3
+            token._style = match.group(3)  # The style is in match group 3
             tokens.append(token)
         elif match.group(5) is not None:
             token = OpenParenToken(line, match.start(), match.end())
