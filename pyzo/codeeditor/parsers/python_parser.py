@@ -1,7 +1,7 @@
 import re
 from . import Parser, BlockState
 
-# Import tokens in module namespace
+# Import tokens in module namespace dummy
 from .tokens import (
     CommentToken,
     StringToken,
