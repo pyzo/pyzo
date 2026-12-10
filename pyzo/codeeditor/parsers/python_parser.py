@@ -710,6 +710,8 @@ class PythonParser(Parser):
             tokens = self._findNextToken(line, pos)
             if not tokens:
                 self._promoteMatchCaseSoftKeywords(tokensForLine)
+                self._promoteLazySoftKeywords(tokensForLine)
+                self._promotePrefixedCell(tokensForLine)
                 return tokensForLine
             elif self._endsWithPlainString(tokens):
                 # (F-string tokens are complete: _parseFString already found
@@ -817,6 +819,100 @@ class PythonParser(Parser):
 
         t = tokens[indMatchCase]
         tokens[indMatchCase] = KeywordToken(t.line, t.start, t.end)
+
+    @staticmethod
+    def _promoteLazySoftKeywords(tokens):
+        """promotes identifier token "lazy" to a keyword token if appropriate
+
+        list "tokens" contains the tokens of the current line
+
+        Soft keyword "lazy" was introduced in Python 3.15 via PEP 810.
+        examples for lazy import syntaxes:
+            lazy import json
+            lazy from pathlib import Path
+
+        If "lazy" is a keyword, its token in list "tokens" will be replaced by
+        a keyword token.
+
+        "lazy" will be considered a keyword if the tokens match the following pattern:
+            optional whitespace
+            identifier token "lazy"
+            whitespace
+            "import" or "from" keyword
+            zero or more other tokens
+        """
+
+        if len(tokens) < 3:
+            return
+
+        tokensIter = iter(tokens)
+        indLazyToken = 0
+        token = next(tokensIter)
+        if isinstance(token, NonIdentifierToken) and str(token).isspace():
+            if len(tokens) < 4:
+                return
+            # ignore whitespace before the "lazy" token
+            indLazyToken = 1
+            token = next(tokensIter)
+        if not isinstance(token, IdentifierToken) or str(token) != "lazy":
+            return
+        token = next(tokensIter)
+        if not isinstance(token, NonIdentifierToken) or not str(token).isspace():
+            return
+        token = next(tokensIter)
+        if not isinstance(token, KeywordToken) or str(token) not in ("import", "from"):
+            return
+
+        t = tokens[indLazyToken]
+        tokens[indLazyToken] = KeywordToken(t.line, t.start, t.end)
+
+    @staticmethod
+    def _promotePrefixedCell(tokens):
+        """promotes a comment token to a cellcomment token if appropriate
+
+        list "tokens" contains the tokens of the current line
+
+        A prefixed cell is a cell comment that starts with either
+            "if 0:  ##"
+            or
+            "if 1:  ##"
+
+        Extra whitespace is allowed before, after, and in between the parts.
+
+        for example:
+            if 0:  ## filter the signal
+                ...
+
+        When executing a cell, the if condition is ignored.
+        """
+
+        if len(tokens) < 5:
+            return
+
+        tokensIter = iter(tokens)
+        token = next(tokensIter)
+        if isinstance(token, NonIdentifierToken) and str(token).isspace():
+            if len(tokens) < 6:
+                return
+            # ignore whitespace before the "if" token
+            token = next(tokensIter)
+        if not isinstance(token, KeywordToken) or str(token) != "if":
+            return
+        token = next(tokensIter)
+        if not isinstance(token, NonIdentifierToken) or not str(token).isspace():
+            return
+        token = next(tokensIter)
+        if not isinstance(token, NumberToken) or str(token) not in ("0", "1"):
+            return
+        token = next(tokensIter)
+        if not isinstance(token, NonIdentifierToken) or not str(token).strip() == ":":
+            return
+        token = next(tokensIter)
+        if not isinstance(token, CommentToken) or not str(token).startswith("##"):
+            return
+
+        assert token is tokens[-1]
+        tokens[-1] = CellCommentToken(token.line, token.start, token.end)
 
     def _findEndOfString(self, line, token):
         """Find the end of a string. Returns a list with the given token
