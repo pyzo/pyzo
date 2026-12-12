@@ -927,8 +927,8 @@ class PythonParser(Parser):
         # Set state
         self._identifierState(None)
 
-        # Find the matching end in the rest of the line Do not use the
-        # start parameter of search, since ^ does not work then
+        # Find the matching end in the rest of the line 
+        # Do not use the start parameter of search, since ^ does not work then
         style = token._style
         endMatch = endProgs[style].search(line[token.end :])
 
